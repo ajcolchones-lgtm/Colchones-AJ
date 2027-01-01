@@ -70,7 +70,9 @@ export function LegalModal({
           <h2 id="legal-modal-title">{settings.legal_name || settings.business_name}</h2>
           <p className="legal-business-meta">
             {settings.tax_id ? `NIT/ID: ${settings.tax_id} · ` : ''}
-            {settings.city ? `${settings.city} · ` : ''}
+            {settings.city && settings.city !== settings.country
+              ? `${settings.city} · `
+              : ''}
             {settings.country || 'Colombia'}
             {settings.email ? ` · ${settings.email}` : ''}
           </p>

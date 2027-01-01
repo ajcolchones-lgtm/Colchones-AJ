@@ -504,7 +504,8 @@ export function Storefront({
                         <p className="product-desc">{product.short_description}</p>
                         {variants.length > 0 && (
                           <p className="product-variants-hint">
-                            {variants.length} opciones disponibles
+                            {variants.length}{' '}
+                            {variants.length === 1 ? 'opción disponible' : 'opciones disponibles'}
                           </p>
                         )}
 
@@ -698,7 +699,9 @@ export function Storefront({
                 {settings.email && <a href={`mailto:${settings.email}`}>{settings.email}</a>}
                 {settings.address && <span>{settings.address}</span>}
                 <span>
-                  {settings.city ? `${settings.city}, ` : ''}
+                  {settings.city && settings.city !== settings.country
+                    ? `${settings.city}, `
+                    : ''}
                   {settings.country || 'Colombia'}
                 </span>
                 {settings.schedule && <span>{settings.schedule}</span>}

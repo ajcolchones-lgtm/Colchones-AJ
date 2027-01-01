@@ -735,7 +735,7 @@
 .site-footer {
   background: var(--color-footer-bg);
   color: var(--color-footer-text);
-  padding: clamp(3rem, 5vw, 4.25rem) 0 2rem;
+  padding: clamp(3rem, 5vw, 4.25rem) 0 4.5rem;
   margin-top: 2rem;
 }
 

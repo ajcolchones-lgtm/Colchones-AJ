@@ -397,6 +397,8 @@ export function CartDrawer({
                     <input
                       id="checkout-policies"
                       type="checkbox"
+                      required
+                      aria-required="true"
                       checked={acceptedPolicies}
                       aria-invalid={Boolean(errors.policies)}
                       aria-describedby={errors.policies ? 'checkout-policies-err' : undefined}
@@ -422,7 +424,7 @@ export function CartDrawer({
                       >
                         Términos y condiciones
                       </button>
-                      .
+                      . *
                     </span>
                   </label>
                   {errors.policies && (
