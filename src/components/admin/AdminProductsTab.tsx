@@ -20,7 +20,7 @@ import {
   updateProductImageOrder,
   uploadMediaFile,
 } from '../../lib/api';
-import { formatCurrency, slugify } from '../../lib/format';
+import { formatCurrency, resolveAssetUrl, slugify } from '../../lib/format';
 import type { Category, Product, ProductImage, SiteSettings } from '../../types';
 
 interface AdminProductsTabProps {
@@ -525,7 +525,7 @@ export function AdminProductsTab({
               {images.map((img, idx) => (
                 <div key={img.id} className={`media-tile ${img.is_primary ? 'primary' : ''}`}>
                   <div className="media-tile-img">
-                    <img src={img.url} alt={img.alt || form.name} />
+                    <img src={resolveAssetUrl(img.url)} alt={img.alt || form.name} />
                   </div>
                   <div className="media-tile-actions">
                     <button
@@ -740,7 +740,7 @@ export function AdminProductsTab({
               <div key={p.id} className="admin-row-card">
                 <div className="admin-row-left">
                   <div className="admin-thumb">
-                    {img ? <img src={img.url} alt={p.name} /> : <ImagePlus size={18} style={{ opacity: 0.4 }} />}
+                    {img ? <img src={resolveAssetUrl(img.url)} alt={p.name} /> : <ImagePlus size={18} style={{ opacity: 0.4 }} />}
                   </div>
                   <div className="admin-row-meta">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>

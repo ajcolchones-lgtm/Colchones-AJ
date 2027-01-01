@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { resolveAssetUrl } from '../lib/format';
 import type { ProductImage } from '../types';
 
 interface LightboxProps {
@@ -83,7 +84,7 @@ export function Lightbox({ images, initialIndex, productName, onClose }: Lightbo
         )}
 
         <img
-          src={current.url}
+          src={resolveAssetUrl(current.url)}
           alt={current.alt || productName}
           className={zoomed ? 'zoomed' : undefined}
           onClick={() => setZoomed((z) => !z)}

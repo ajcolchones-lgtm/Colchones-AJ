@@ -20,6 +20,7 @@ import {
   buildWhatsappUrl,
   formatCurrency,
   getDiscountPercent,
+  resolveAssetUrl,
 } from '../lib/format';
 import { isColorDark } from '../lib/theme';
 import type {
@@ -189,7 +190,7 @@ export function Storefront({
           <a href="#inicio" className="brand">
             <div className="brand-mark">
               {settings.logo_url ? (
-                <img src={settings.logo_url} alt={settings.business_name} />
+                <img src={resolveAssetUrl(settings.logo_url)} alt={settings.business_name} />
               ) : (
                 initials || 'AJ'
               )}
@@ -266,7 +267,7 @@ export function Storefront({
 
             <div className="hero-media">
               <img
-                src={settings.hero_image_url || '/images/hero-bedroom.jpg'}
+                src={resolveAssetUrl(settings.hero_image_url || '/images/hero-bedroom.jpg')}
                 alt={settings.business_name}
               />
             </div>
@@ -302,7 +303,7 @@ export function Storefront({
                 </div>
                 {activeBannerPromo.image_url && (
                   <div className="promo-media">
-                    <img src={activeBannerPromo.image_url} alt={activeBannerPromo.title} />
+                    <img src={resolveAssetUrl(activeBannerPromo.image_url)} alt={activeBannerPromo.title} />
                   </div>
                 )}
               </div>
@@ -454,7 +455,7 @@ export function Storefront({
 
                         {primaryImage ? (
                           <img
-                            src={primaryImage.url}
+                            src={resolveAssetUrl(primaryImage.url)}
                             alt={primaryImage.alt || product.name}
                             loading="lazy"
                           />

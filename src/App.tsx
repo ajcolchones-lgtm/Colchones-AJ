@@ -89,8 +89,10 @@ export function App() {
       window.location.hash = '#/admin';
     } else {
       setPreviewTheme(null);
-      window.history.pushState({}, '', '/');
-      window.location.hash = '';
+      const basePath = window.location.pathname.endsWith('/admin')
+        ? import.meta.env.BASE_URL || '/'
+        : window.location.pathname;
+      window.history.pushState({}, '', basePath);
     }
     setIsAdminRoute(admin);
     window.scrollTo({ top: 0, behavior: 'smooth' });

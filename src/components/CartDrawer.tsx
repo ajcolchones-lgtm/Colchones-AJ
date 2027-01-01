@@ -6,6 +6,7 @@ import {
   buildWhatsappUrl,
   formatCurrency,
   generateOrderCode,
+  resolveAssetUrl,
 } from '../lib/format';
 import { isSupabaseConfigured } from '../lib/supabase';
 import type { CartItem, SiteSettings } from '../types';
@@ -188,7 +189,7 @@ export function CartDrawer({
                 <div key={item.key} className="cart-item">
                   <div className="cart-item-img">
                     {item.imageUrl ? (
-                      <img src={item.imageUrl} alt={item.name} />
+                      <img src={resolveAssetUrl(item.imageUrl)} alt={item.name} />
                     ) : (
                       <ShoppingBag size={20} style={{ opacity: 0.35 }} />
                     )}

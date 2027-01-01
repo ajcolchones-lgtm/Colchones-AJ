@@ -1,4 +1,5 @@
 import { Tag, X } from 'lucide-react';
+import { resolveAssetUrl } from '../lib/format';
 import type { Promotion } from '../types';
 
 interface PromoPopupProps {
@@ -27,7 +28,7 @@ export function PromoPopup({ promotion, onClose }: PromoPopupProps) {
 
         {promotion.image_url && (
           <div className="promo-popup-media">
-            <img src={promotion.image_url} alt={promotion.title} />
+            <img src={resolveAssetUrl(promotion.image_url)} alt={promotion.title} />
           </div>
         )}
 

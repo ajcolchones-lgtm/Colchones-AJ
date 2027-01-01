@@ -13,6 +13,7 @@ import {
   buildWhatsappUrl,
   formatCurrency,
   getDiscountPercent,
+  resolveAssetUrl,
 } from '../lib/format';
 import type { Product, ProductVariant, SiteSettings } from '../types';
 import { Lightbox } from './Lightbox';
@@ -91,7 +92,7 @@ export function ProductModal({
                 title="Haz clic para ver en pantalla completa"
               >
                 {activeImg ? (
-                  <img src={activeImg.url} alt={activeImg.alt || product.name} />
+                  <img src={resolveAssetUrl(activeImg.url)} alt={activeImg.alt || product.name} />
                 ) : (
                   <span style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>
                     Sin imagen disponible
@@ -143,7 +144,7 @@ export function ProductModal({
                       onClick={() => setImgIndex(idx)}
                       aria-label={`Ver foto ${idx + 1}`}
                     >
-                      <img src={img.url} alt={img.alt || `${product.name} ${idx + 1}`} />
+                      <img src={resolveAssetUrl(img.url)} alt={img.alt || `${product.name} ${idx + 1}`} />
                     </button>
                   ))}
                 </div>

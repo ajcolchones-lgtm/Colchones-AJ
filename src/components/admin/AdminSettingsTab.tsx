@@ -1,7 +1,7 @@
 import { Save, Upload } from 'lucide-react';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { saveSiteSettings, uploadMediaFile } from '../../lib/api';
-import { sanitizeWhatsappNumber } from '../../lib/format';
+import { resolveAssetUrl, sanitizeWhatsappNumber } from '../../lib/format';
 import type { SiteSettings } from '../../types';
 
 interface AdminSettingsTabProps {
@@ -110,7 +110,7 @@ export function AdminSettingsTab({ settings, onSaved, onToast }: AdminSettingsTa
             {form.logo_url && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginTop: '0.35rem' }}>
                 <img
-                  src={form.logo_url}
+                  src={resolveAssetUrl(form.logo_url)}
                   alt="Vista previa logo"
                   style={{ width: 46, height: 46, objectFit: 'contain', borderRadius: 8, background: 'var(--color-surface-alt)', padding: 4 }}
                 />

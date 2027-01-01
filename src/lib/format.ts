@@ -130,3 +130,16 @@ export function formatShortDate(iso?: string): string {
     return iso;
   }
 }
+
+export function resolveAssetUrl(url: string | null | undefined): string {
+  if (!url) return '';
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  const base = import.meta.env.BASE_URL || '/';
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+  if (normalizedBase !== '/' && url.startsWith(normalizedBase)) return url;
+  if (url.startsWith('/')) {
+    return `${normalizedBase}${url.slice(1)}`;
+  }
+  return `${normalizedBase}${url}`;
+}
+
