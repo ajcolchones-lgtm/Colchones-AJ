@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import {
   ArrowLeft,
   FolderKanban,
+  KeyRound,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -18,6 +19,7 @@ import { AdminContentTab } from '../components/admin/AdminContentTab';
 import { AdminLegalTab } from '../components/admin/AdminLegalTab';
 import { AdminOrdersTab } from '../components/admin/AdminOrdersTab';
 import { AdminProductsTab } from '../components/admin/AdminProductsTab';
+import { AdminSecurityTab } from '../components/admin/AdminSecurityTab';
 import { AdminSettingsTab } from '../components/admin/AdminSettingsTab';
 import { AdminThemeTab } from '../components/admin/AdminThemeTab';
 import { checkIsAdmin, fetchStoreData } from '../lib/api';
@@ -33,6 +35,7 @@ type AdminTab =
   | 'theme'
   | 'settings'
   | 'legal'
+  | 'security'
   | 'extras';
 
 interface AdminPageProps {
@@ -259,6 +262,7 @@ export function AdminPage({
     { id: 'settings', label: 'Negocio y textos', icon: Settings },
     { id: 'legal', label: 'Legal y cumplimiento', icon: Scale },
     { id: 'extras', label: 'Beneficios y FAQ', icon: Sparkles },
+    { id: 'security', label: 'Seguridad y clave', icon: KeyRound },
   ];
 
   const activePromos = adminData.promotions.filter((p) => p.is_active).length;
@@ -380,6 +384,10 @@ export function AdminPage({
                   <Scale size={15} />
                   Políticas legales y cookies
                 </button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setTab('security')}>
+                  <KeyRound size={15} />
+                  Cambiar contraseña
+                </button>
               </div>
             </div>
           </>
@@ -445,6 +453,13 @@ export function AdminPage({
           <AdminLegalTab
             settings={adminData.settings}
             onSaved={handleSettingsSaved}
+            onToast={onToast}
+          />
+        )}
+
+        {tab === 'security' && (
+          <AdminSecurityTab
+            userEmail={session.user.email ?? data.settings.email}
             onToast={onToast}
           />
         )}
