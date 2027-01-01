@@ -12,6 +12,7 @@ import {
   Tag,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { AiChatWidget } from '../components/AiChatWidget';
 import { CartDrawer } from '../components/CartDrawer';
 import { CookieBanner } from '../components/CookieBanner';
 import { DynamicIcon } from '../components/DynamicIcon';
@@ -763,6 +764,9 @@ export function Storefront({
           </div>
         </div>
       </footer>
+
+      {/* Floating AI Assistant Widget */}
+      {settings.show_ai_chat !== false && <AiChatWidget data={data} />}
 
       {/* Floating WhatsApp Button */}
       {settings.show_floating_whatsapp && (

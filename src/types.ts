@@ -63,6 +63,9 @@ export interface SiteSettings {
   images_rights_notice: string;
   reviews_disclaimer: string;
   show_cookie_banner: boolean;
+  show_ai_chat: boolean;
+  ai_assistant_name: string;
+  ai_welcome_message: string;
   theme: ThemeConfig;
   updated_at?: string;
 }

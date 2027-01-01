@@ -1,15 +1,22 @@
 import {
   ArrowLeft,
   ArrowRight,
+  Copy,
   ImagePlus,
   Pencil,
   Plus,
   Save,
+  Sparkles,
   Star,
   Trash2,
   X,
 } from 'lucide-react';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  describeImageWithAi,
+  generateProductCopyWithAi,
+  type GeneratedPostResult,
+} from '../../lib/ai';
 import {
   addProductImage,
   deleteProduct,
@@ -88,9 +95,92 @@ export function AdminProductsTab({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [query, setQuery] = useState('');
+  const [aiTone, setAiTone] = useState<'profesional' | 'cercano' | 'oferta'>('cercano');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiImageLoadingId, setAiImageLoadingId] = useState<string | null>(null);
+  const [aiDraft, setAiDraft] = useState<GeneratedPostResult | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   const fmt = (n: number) =>
     formatCurrency(n, settings.currency_code, settings.currency_symbol);
+
+  const handleGenerateCopy = async () => {
+    if (!form.name.trim()) {
+      onToast('Escribe primero el nombre del producto.', true);
+      return;
+    }
+    setAiLoading(true);
+    setAiError(null);
+    try {
+      const catName = categories.find((c) => c.id === form.category_id)?.name ?? '';
+      const primaryImg = images.find((i) => i.is_primary) ?? images[0];
+      const variantSummary = variants
+        .filter((v) => v.label.trim())
+        .map((v) => `${v.label}: ${fmt(Number(v.price) || 0)}`)
+        .join(', ');
+
+      const result = await generateProductCopyWithAi({
+        imageUrl: primaryImg?.url,
+        productName: form.name.trim(),
+        categoryName: catName,
+        businessName: settings.business_name,
+        price: form.price ? fmt(Number(form.price)) : '',
+        compareAtPrice: form.compare_at_price ? fmt(Number(form.compare_at_price)) : '',
+        variants: variantSummary,
+        shortDescription: form.short_description,
+        tone: aiTone,
+      });
+      setAiDraft(result);
+      onToast('Descripciones y publicación generadas con IA.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'No se pudo generar con IA.';
+      setAiError(msg);
+      onToast(msg, true);
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleDescribeSingleImage = async (img: ProductImage) => {
+    setAiImageLoadingId(img.id);
+    setAiError(null);
+    try {
+      const catName = categories.find((c) => c.id === form.category_id)?.name ?? '';
+      const result = await describeImageWithAi({
+        imageUrl: img.url,
+        productName: form.name.trim(),
+        categoryName: catName,
+      });
+      setImages((prev) =>
+        prev.map((item) => (item.id === img.id ? { ...item, alt: result.alt } : item))
+      );
+      await updateProductImageAlt(img.id, result.alt);
+      if (result.caption) {
+        setAiDraft((prev) => ({
+          alt: result.alt,
+          short_description: prev?.short_description || result.caption,
+          description: prev?.description || form.description,
+          social_post: prev?.social_post || `${result.caption}\n\nPídelo por WhatsApp: ${settings.phone_display}`,
+        }));
+      }
+      onToast('Texto ALT generado con IA y guardado.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'No se pudo describir la imagen.';
+      setAiError(msg);
+      onToast(msg, true);
+    } finally {
+      setAiImageLoadingId(null);
+    }
+  };
+
+  const handleCopySocialPost = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      onToast('Publicación copiada al portapapeles.');
+    } catch {
+      onToast('Selecciona y copia el texto manualmente.', true);
+    }
+  };
 
   const openNew = () => {
     setForm({
@@ -102,10 +192,14 @@ export function AdminProductsTab({
     setPendingFiles([]);
     setVariants([]);
     setNewImageUrl('');
+    setAiDraft(null);
+    setAiError(null);
     setEditing(true);
   };
 
   const openEdit = (p: Product) => {
+    setAiDraft(null);
+    setAiError(null);
     setForm({
       id: p.id,
       name: p.name,
@@ -431,6 +525,150 @@ export function AdminProductsTab({
           </div>
         </div>
 
+        {/* AI Copywriter & Social Post Studio */}
+        <div
+          style={{
+            padding: '1.1rem',
+            borderRadius: 'var(--radius-md)',
+            border: '1px solid var(--color-border)',
+            background: 'var(--color-surface-alt)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.85rem',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.6rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+              <Sparkles size={17} aria-hidden="true" />
+              <strong style={{ fontSize: '0.94rem' }}>
+                Asistente IA para descripciones y publicaciones
+              </strong>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+              <select
+                className="sort-select"
+                style={{ padding: '0.42rem 0.75rem', fontSize: '0.8rem' }}
+                aria-label="Tono de redacción"
+                value={aiTone}
+                onChange={(e) => setAiTone(e.target.value as 'profesional' | 'cercano' | 'oferta')}
+              >
+                <option value="cercano">Tono: Cercano</option>
+                <option value="profesional">Tono: Profesional</option>
+                <option value="oferta">Tono: Oferta</option>
+              </select>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={aiLoading}
+                onClick={handleGenerateCopy}
+              >
+                <Sparkles size={14} />
+                {aiLoading ? 'Redactando…' : 'Generar con IA'}
+              </button>
+            </div>
+          </div>
+
+          <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
+            Analiza la foto principal y los datos del producto para sugerir la descripción de la
+            tarjeta, el texto completo, el ALT accesible y una publicación lista para Instagram,
+            Facebook o WhatsApp.
+          </p>
+
+          {aiError && <div className="admin-alert" role="alert">{aiError}</div>}
+
+          {aiDraft && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem', paddingTop: '0.25rem' }}>
+              {aiDraft.short_description && (
+                <div className="field">
+                  <label>Sugerencia de descripción corta</label>
+                  <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      readOnly
+                      value={aiDraft.short_description}
+                      style={{ background: 'var(--color-surface)' }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        setForm((p) => ({ ...p, short_description: aiDraft.short_description }));
+                        onToast('Descripción corta aplicada.');
+                      }}
+                    >
+                      Usar
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {aiDraft.description && (
+                <div className="field">
+                  <label>Sugerencia de descripción completa</label>
+                  <textarea
+                    rows={3}
+                    readOnly
+                    value={aiDraft.description}
+                    style={{ background: 'var(--color-surface)' }}
+                  />
+                  <div>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        setForm((p) => ({ ...p, description: aiDraft.description }));
+                        onToast('Descripción completa aplicada.');
+                      }}
+                    >
+                      Usar descripción completa
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {aiDraft.social_post && (
+                <div className="field">
+                  <label>Publicación lista para redes (Instagram / Facebook / WhatsApp)</label>
+                  <textarea
+                    rows={5}
+                    value={aiDraft.social_post}
+                    onChange={(e) =>
+                      setAiDraft((prev) =>
+                        prev ? { ...prev, social_post: e.target.value } : prev
+                      )
+                    }
+                    style={{ background: 'var(--color-surface)' }}
+                  />
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => handleCopySocialPost(aiDraft.social_post)}
+                    >
+                      <Copy size={14} />
+                      Copiar publicación
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        setForm((p) => ({
+                          ...p,
+                          short_description: aiDraft.short_description || p.short_description,
+                          description: aiDraft.description || p.description,
+                        }));
+                        onToast('Descripciones aplicadas al producto. Recuerda guardar.');
+                      }}
+                    >
+                      Aplicar descripciones al producto
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
         <div className="field">
           <label>Descripción corta (visible en la tarjeta)</label>
           <input
@@ -529,7 +767,7 @@ export function AdminProductsTab({
                   <div className="media-tile-img">
                     <img src={resolveAssetUrl(img.url)} alt={img.alt || form.name} />
                   </div>
-                  <div style={{ padding: '0.35rem 0.45rem', borderTop: '1px solid var(--color-border)' }}>
+                  <div style={{ padding: '0.35rem 0.45rem', borderTop: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                     <input
                       type="text"
                       aria-label={`Texto ALT foto ${idx + 1}`}
@@ -559,6 +797,16 @@ export function AdminProductsTab({
                         background: 'var(--color-bg)',
                       }}
                     />
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      style={{ width: '100%', padding: '0.28rem 0.45rem', fontSize: '0.72rem' }}
+                      disabled={aiImageLoadingId === img.id}
+                      onClick={() => handleDescribeSingleImage(img)}
+                    >
+                      <Sparkles size={12} />
+                      {aiImageLoadingId === img.id ? 'Analizando…' : 'ALT con IA'}
+                    </button>
                   </div>
                   <div className="media-tile-actions">
                     <button

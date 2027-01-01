@@ -45,6 +45,10 @@ export const DEFAULT_STORE_DATA: StoreData = {
     reviews_disclaimer:
       'Mostramos únicamente opiniones reales compartidas por nuestros clientes.',
     show_cookie_banner: true,
+    show_ai_chat: true,
+    ai_assistant_name: 'Asistente AJ',
+    ai_welcome_message:
+      '¡Hola! Soy el asistente virtual. Pregúntame por productos, medidas, precios, promociones, envíos o garantías.',
     theme: { ...DEFAULT_THEME },
   },
   promotions: [

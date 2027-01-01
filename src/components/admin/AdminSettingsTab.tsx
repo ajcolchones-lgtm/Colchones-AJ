@@ -1,5 +1,6 @@
-import { Save, Upload } from 'lucide-react';
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { Save, Sparkles, Upload } from 'lucide-react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { getAiStatus } from '../../lib/ai';
 import { saveSiteSettings, uploadMediaFile } from '../../lib/api';
 import { resolveAssetUrl, sanitizeWhatsappNumber } from '../../lib/format';
 import type { SiteSettings } from '../../types';
@@ -14,6 +15,11 @@ export function AdminSettingsTab({ settings, onSaved, onToast }: AdminSettingsTa
   const [form, setForm] = useState<SiteSettings>({ ...settings });
   const [saving, setSaving] = useState(false);
   const [uploadingField, setUploadingField] = useState<'logo' | 'hero' | null>(null);
+  const [aiStatus, setAiStatus] = useState<{ configured: boolean; model: string } | null>(null);
+
+  useEffect(() => {
+    void getAiStatus().then(setAiStatus);
+  }, []);
 
   const set = <K extends keyof SiteSettings>(key: K, value: SiteSettings[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -353,6 +359,65 @@ export function AdminSettingsTab({ settings, onSaved, onToast }: AdminSettingsTa
               placeholder="https://tiktok.com/@..."
               value={form.tiktok_url}
               onChange={(e) => set('tiktok_url', e.target.value)}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="admin-card">
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.5rem',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+            <Sparkles size={18} aria-hidden="true" />
+            <h2>Asistente IA para clientes y publicaciones</h2>
+          </div>
+          {aiStatus && (
+            <span className={`badge ${aiStatus.configured ? 'badge-dark' : 'badge-muted'}`}>
+              {aiStatus.configured ? `Gemini activo (${aiStatus.model})` : 'Modo catálogo · falta clave IA'}
+            </span>
+          )}
+        </div>
+
+        <p style={{ fontSize: '0.84rem', color: 'var(--color-text-muted)' }}>
+          {aiStatus?.configured
+            ? 'Tu asistente usa Gemini con visión para describir imágenes, redactar publicaciones y responder dudas del catálogo en vivo.'
+            : 'El chat de clientes ya funciona usando tu catálogo real. Para activar respuestas avanzadas y lectura de imágenes con Gemini, agrega el secreto GEMINI_API_KEY en Supabase → Edge Functions → Secrets.'}
+        </p>
+
+        <label className="checkbox-row">
+          <input
+            type="checkbox"
+            checked={form.show_ai_chat !== false}
+            onChange={(e) => set('show_ai_chat', e.target.checked)}
+          />
+          Mostrar botón flotante de ayuda IA a los clientes
+        </label>
+
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Nombre del asistente</label>
+            <input
+              type="text"
+              value={form.ai_assistant_name ?? 'Asistente AJ'}
+              onChange={(e) => set('ai_assistant_name', e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label>Mensaje de bienvenida</label>
+            <input
+              type="text"
+              value={
+                form.ai_welcome_message ??
+                '¡Hola! Pregúntame por productos, medidas, precios, promociones o envíos.'
+              }
+              onChange={(e) => set('ai_welcome_message', e.target.value)}
             />
           </div>
         </div>
