@@ -1,4 +1,5 @@
 import { Tag, X } from 'lucide-react';
+import { useEffect } from 'react';
 import { resolveAssetUrl } from '../lib/format';
 import type { Promotion } from '../types';
 
@@ -8,6 +9,14 @@ interface PromoPopupProps {
 }
 
 export function PromoPopup({ promotion, onClose }: PromoPopupProps) {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   return (
     <div
       className="modal-backdrop"

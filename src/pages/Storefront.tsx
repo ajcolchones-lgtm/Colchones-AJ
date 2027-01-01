@@ -13,7 +13,9 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { CartDrawer } from '../components/CartDrawer';
+import { CookieBanner } from '../components/CookieBanner';
 import { DynamicIcon } from '../components/DynamicIcon';
+import { LegalModal } from '../components/LegalModal';
 import { ProductModal } from '../components/ProductModal';
 import { PromoPopup } from '../components/PromoPopup';
 import {
@@ -22,6 +24,12 @@ import {
   getDiscountPercent,
   resolveAssetUrl,
 } from '../lib/format';
+import {
+  readCookiePreferences,
+  saveCookiePreferences,
+  type CookiePreferences,
+  type LegalTabId,
+} from '../lib/legal';
 import { isColorDark } from '../lib/theme';
 import type {
   CartItem,
@@ -64,6 +72,11 @@ export function Storefront({
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  const [legalTab, setLegalTab] = useState<LegalTabId | null>(null);
+  const [cookiePrefs, setCookiePrefs] = useState<CookiePreferences | null>(() =>
+    readCookiePreferences()
+  );
+  const [cookiePrefsOpen, setCookiePrefsOpen] = useState(false);
   const [openFaqId, setOpenFaqId] = useState<string | null>(faqs[0]?.id ?? null);
   const [popupDismissed, setPopupDismissed] = useState<boolean>(() => {
     try {
@@ -151,6 +164,10 @@ export function Storefront({
 
   return (
     <div className="storefront-root">
+      <a href="#catalogo" className="skip-link">
+        Saltar al catálogo de productos
+      </a>
+
       {/* Announcement Bar */}
       {activeBarPromo && (
         <div
@@ -475,11 +492,14 @@ export function Storefront({
 
                       <div className="product-body">
                         {catName && <span className="product-cat">{catName}</span>}
-                        <h3
-                          className="product-title"
-                          onClick={() => setActiveProduct(product)}
-                        >
-                          {product.name}
+                        <h3 className="product-title">
+                          <button
+                            type="button"
+                            className="product-title-btn"
+                            onClick={() => setActiveProduct(product)}
+                          >
+                            {product.name}
+                          </button>
                         </h3>
                         <p className="product-desc">{product.short_description}</p>
                         {variants.length > 0 && (
@@ -550,13 +570,18 @@ export function Storefront({
                   <p className="section-kicker">Clientes satisfechos</p>
                   <h2 className="section-title">Opiniones reales</h2>
                 </div>
+                {settings.reviews_disclaimer && (
+                  <p style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)', maxWidth: '40ch' }}>
+                    {settings.reviews_disclaimer}
+                  </p>
+                )}
               </div>
               <div className="testimonials-grid">
                 {testimonials.map((t) => (
                   <article key={t.id} className="testimonial-card">
                     <div className="stars" aria-label={`${t.rating} de 5 estrellas`}>
                       {Array.from({ length: t.rating }).map((_, idx) => (
-                        <Star key={idx} size={15} fill="currentColor" />
+                        <Star key={idx} size={15} fill="currentColor" aria-hidden="true" />
                       ))}
                     </div>
                     <p className="testimonial-comment">“{t.comment}”</p>
@@ -593,7 +618,11 @@ export function Storefront({
                         onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
                       >
                         <span>{faq.question}</span>
-                        {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                        {isOpen ? (
+                          <ChevronUp size={18} aria-hidden="true" />
+                        ) : (
+                          <ChevronDown size={18} aria-hidden="true" />
+                        )}
                       </button>
                       {isOpen && <div className="faq-answer">{faq.answer}</div>}
                     </div>
@@ -608,10 +637,15 @@ export function Storefront({
       {/* Footer */}
       <footer className="site-footer">
         <div className="container">
-          <div className="footer-grid">
+          <div className="footer-grid footer-grid-4">
             <div>
-              <p className="footer-brand">{settings.business_name}</p>
+              <p className="footer-brand">{settings.legal_name || settings.business_name}</p>
               <p className="footer-muted">{settings.tagline}</p>
+              {settings.tax_id && (
+                <p className="footer-muted" style={{ marginTop: '0.4rem', fontSize: '0.82rem' }}>
+                  NIT / ID: {settings.tax_id}
+                </p>
+              )}
               {(settings.instagram_url || settings.facebook_url || settings.tiktok_url) && (
                 <div className="footer-socials">
                   {settings.instagram_url && (
@@ -663,32 +697,54 @@ export function Storefront({
                 </a>
                 {settings.email && <a href={`mailto:${settings.email}`}>{settings.email}</a>}
                 {settings.address && <span>{settings.address}</span>}
-                {settings.city && <span>{settings.city}</span>}
+                <span>
+                  {settings.city ? `${settings.city}, ` : ''}
+                  {settings.country || 'Colombia'}
+                </span>
+                {settings.schedule && <span>{settings.schedule}</span>}
               </div>
             </div>
 
             <div className="footer-col">
-              <h4>Horario y navegación</h4>
+              <h4>Información legal</h4>
               <div className="footer-list">
-                {settings.schedule && <span>{settings.schedule}</span>}
+                <button type="button" className="footer-link-btn" onClick={() => setLegalTab('privacy')}>
+                  Política de privacidad
+                </button>
+                <button type="button" className="footer-link-btn" onClick={() => setLegalTab('terms')}>
+                  Términos y condiciones
+                </button>
+                <button type="button" className="footer-link-btn" onClick={() => setLegalTab('refunds')}>
+                  Cambios y reembolsos
+                </button>
+                <button type="button" className="footer-link-btn" onClick={() => setLegalTab('cookies')}>
+                  Cookies y terceros
+                </button>
+                <button type="button" className="footer-link-btn" onClick={() => setLegalTab('local')}>
+                  Leyes locales e imágenes
+                </button>
+              </div>
+            </div>
+
+            <div className="footer-col">
+              <h4>Navegación</h4>
+              <div className="footer-list">
                 <a href="#catalogo">Catálogo de productos</a>
                 <a href="#preguntas">Preguntas frecuentes</a>
                 <button
                   type="button"
-                  onClick={onOpenAdmin}
-                  style={{
-                    border: 'none',
-                    background: 'transparent',
-                    color: 'inherit',
-                    padding: 0,
-                    textAlign: 'left',
-                    opacity: 0.78,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.35rem',
-                  }}
+                  className="footer-link-btn"
+                  onClick={() => setCookiePrefsOpen(true)}
                 >
-                  <Lock size={13} />
+                  Preferencias de cookies
+                </button>
+                <button
+                  type="button"
+                  className="footer-link-btn"
+                  onClick={onOpenAdmin}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+                >
+                  <Lock size={13} aria-hidden="true" />
                   Acceso administrador
                 </button>
               </div>
@@ -697,8 +753,10 @@ export function Storefront({
 
           <div className="footer-bottom">
             <span>
-              © {new Date().getFullYear()} {settings.business_name}. {settings.footer_text}
+              © {new Date().getFullYear()} {settings.legal_name || settings.business_name}.{' '}
+              {settings.footer_text}
             </span>
+            <span>Derechos de imágenes reservados por su titular.</span>
           </div>
         </div>
       </footer>
@@ -715,7 +773,7 @@ export function Storefront({
           className="floating-wa"
           aria-label="Escribir por WhatsApp"
         >
-          <MessageCircle size={20} />
+          <MessageCircle size={19} aria-hidden="true" />
           <span>WhatsApp</span>
         </a>
       )}
@@ -732,6 +790,7 @@ export function Storefront({
           onAddToCart={(product, variant, qty) => {
             onAddToCart(product, variant, qty);
           }}
+          onOpenLegal={(tab) => setLegalTab(tab)}
         />
       )}
 
@@ -744,7 +803,18 @@ export function Storefront({
           onUpdateQty={onUpdateQty}
           onRemoveItem={onRemoveItem}
           onClearCart={onClearCart}
+          onOpenLegal={(tab) => setLegalTab(tab)}
           onToast={onToast}
+        />
+      )}
+
+      {/* Legal & Compliance Modal */}
+      {legalTab && (
+        <LegalModal
+          settings={settings}
+          initialTab={legalTab}
+          onClose={() => setLegalTab(null)}
+          onOpenCookiePrefs={() => setCookiePrefsOpen(true)}
         />
       )}
 
@@ -759,6 +829,22 @@ export function Storefront({
             } catch {
               // ignore storage errors
             }
+          }}
+        />
+      )}
+
+      {/* Cookie Consent Banner */}
+      {((settings.show_cookie_banner && !cookiePrefs) || cookiePrefsOpen) && (
+        <CookieBanner
+          initialPrefs={cookiePrefs}
+          forceOpen={cookiePrefsOpen}
+          onClose={() => setCookiePrefsOpen(false)}
+          onOpenPolicy={() => setLegalTab('cookies')}
+          onSave={(prefs) => {
+            const saved = saveCookiePreferences(prefs);
+            setCookiePrefs(saved);
+            setCookiePrefsOpen(false);
+            onToast('Preferencias de cookies guardadas.');
           }}
         />
       )}

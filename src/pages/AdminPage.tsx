@@ -8,12 +8,14 @@ import {
   Megaphone,
   Package,
   Palette,
+  Scale,
   Settings,
   ShoppingBag,
   Sparkles,
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { AdminContentTab } from '../components/admin/AdminContentTab';
+import { AdminLegalTab } from '../components/admin/AdminLegalTab';
 import { AdminOrdersTab } from '../components/admin/AdminOrdersTab';
 import { AdminProductsTab } from '../components/admin/AdminProductsTab';
 import { AdminSettingsTab } from '../components/admin/AdminSettingsTab';
@@ -30,6 +32,7 @@ type AdminTab =
   | 'categories'
   | 'theme'
   | 'settings'
+  | 'legal'
   | 'extras';
 
 interface AdminPageProps {
@@ -254,6 +257,7 @@ export function AdminPage({
     { id: 'categories', label: 'Categorías', icon: FolderKanban, count: adminData.categories.length },
     { id: 'theme', label: 'Colores y estilo', icon: Palette },
     { id: 'settings', label: 'Negocio y textos', icon: Settings },
+    { id: 'legal', label: 'Legal y cumplimiento', icon: Scale },
     { id: 'extras', label: 'Beneficios y FAQ', icon: Sparkles },
   ];
 
@@ -372,6 +376,10 @@ export function AdminPage({
                   <Settings size={15} />
                   Cambiar negocio / WhatsApp
                 </button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setTab('legal')}>
+                  <Scale size={15} />
+                  Políticas legales y cookies
+                </button>
               </div>
             </div>
           </>
@@ -427,6 +435,14 @@ export function AdminPage({
 
         {tab === 'settings' && (
           <AdminSettingsTab
+            settings={adminData.settings}
+            onSaved={handleSettingsSaved}
+            onToast={onToast}
+          />
+        )}
+
+        {tab === 'legal' && (
+          <AdminLegalTab
             settings={adminData.settings}
             onSaved={handleSettingsSaved}
             onToast={onToast}

@@ -51,6 +51,18 @@ export interface SiteSettings {
   tiktok_url: string;
   show_floating_whatsapp: boolean;
   whatsapp_greeting: string;
+  legal_name: string;
+  tax_id: string;
+  country: string;
+  privacy_policy: string;
+  terms_conditions: string;
+  refund_policy: string;
+  cookies_policy: string;
+  third_party_notice: string;
+  local_law_notice: string;
+  images_rights_notice: string;
+  reviews_disclaimer: string;
+  show_cookie_banner: boolean;
   theme: ThemeConfig;
   updated_at?: string;
 }

@@ -17,6 +17,7 @@ import {
   replaceProductVariants,
   saveProduct,
   setPrimaryProductImage,
+  updateProductImageAlt,
   updateProductImageOrder,
   uploadMediaFile,
 } from '../../lib/api';
@@ -480,7 +481,8 @@ export function AdminProductsTab({
           <div>
             <h2>Fotos del producto (múltiples imágenes)</h2>
             <p style={{ fontSize: '0.84rem', color: 'var(--color-text-muted)' }}>
-              Todas se mostrarán completas sin recortes. Puedes subir varias a la vez y elegir la principal.
+              Todas se mostrarán completas sin recortes. Sube únicamente fotos propias o con
+              licencia de uso y describe cada imagen (texto ALT) para accesibilidad.
             </p>
           </div>
 
@@ -526,6 +528,37 @@ export function AdminProductsTab({
                 <div key={img.id} className={`media-tile ${img.is_primary ? 'primary' : ''}`}>
                   <div className="media-tile-img">
                     <img src={resolveAssetUrl(img.url)} alt={img.alt || form.name} />
+                  </div>
+                  <div style={{ padding: '0.35rem 0.45rem', borderTop: '1px solid var(--color-border)' }}>
+                    <input
+                      type="text"
+                      aria-label={`Texto ALT foto ${idx + 1}`}
+                      placeholder="Descripción ALT…"
+                      value={img.alt}
+                      onChange={(e) =>
+                        setImages((prev) =>
+                          prev.map((item) =>
+                            item.id === img.id ? { ...item, alt: e.target.value } : item
+                          )
+                        )
+                      }
+                      onBlur={async (e) => {
+                        try {
+                          await updateProductImageAlt(img.id, e.target.value);
+                          onToast('Texto ALT guardado.');
+                        } catch {
+                          onToast('No se pudo guardar el texto ALT.', true);
+                        }
+                      }}
+                      style={{
+                        width: '100%',
+                        fontSize: '0.72rem',
+                        padding: '0.28rem 0.4rem',
+                        borderRadius: 6,
+                        border: '1px solid var(--color-border)',
+                        background: 'var(--color-bg)',
+                      }}
+                    />
                   </div>
                   <div className="media-tile-actions">
                     <button

@@ -1,5 +1,5 @@
 import { CheckCircle2, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { createOrderRecord } from '../lib/api';
 import {
   buildWhatsappOrderMessage,
@@ -8,6 +8,7 @@ import {
   generateOrderCode,
   resolveAssetUrl,
 } from '../lib/format';
+import type { LegalTabId } from '../lib/legal';
 import { isSupabaseConfigured } from '../lib/supabase';
 import type { CartItem, SiteSettings } from '../types';
 
@@ -18,6 +19,7 @@ interface CartDrawerProps {
   onUpdateQty: (key: string, delta: number) => void;
   onRemoveItem: (key: string) => void;
   onClearCart: () => void;
+  onOpenLegal: (tab: LegalTabId) => void;
   onToast: (message: string, isError?: boolean) => void;
 }
 
@@ -26,6 +28,9 @@ interface CompletedOrder {
   whatsappUrl: string;
 }
 
+const SUBMIT_COOLDOWN_MS = 10_000;
+const LAST_ORDER_KEY = 'aj_last_order_ts';
+
 export function CartDrawer({
   items,
   settings,
@@ -33,15 +38,26 @@ export function CartDrawer({
   onUpdateQty,
   onRemoveItem,
   onClearCart,
+  onOpenLegal,
   onToast,
 }: CartDrawerProps) {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
   const [customerNote, setCustomerNote] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const [acceptedPolicies, setAcceptedPolicies] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [completed, setCompleted] = useState<CompletedOrder | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const total = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   const fmt = (n: number) =>
@@ -54,10 +70,13 @@ export function CartDrawer({
     }
     const phoneDigits = customerPhone.replace(/\D/g, '');
     if (phoneDigits.length < 7) {
-      next.phone = 'Ingresa un número de contacto válido.';
+      next.phone = 'Ingresa un número de contacto válido (mínimo 7 dígitos).';
     }
     if (customerAddress.trim().length < 5) {
       next.address = 'Ingresa tu dirección completa de entrega.';
+    }
+    if (!acceptedPolicies) {
+      next.policies = 'Debes aceptar la política de privacidad y los términos para continuar.';
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -66,7 +85,24 @@ export function CartDrawer({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (items.length === 0) return;
+
+    // Anti-spam honeypot
+    if (honeypot.trim().length > 0) {
+      return;
+    }
+
     if (!validate()) return;
+
+    // Basic anti-double-submit / rate limit
+    try {
+      const last = Number(sessionStorage.getItem(LAST_ORDER_KEY) || '0');
+      if (Date.now() - last < SUBMIT_COOLDOWN_MS) {
+        onToast('Espera unos segundos antes de enviar otro pedido.', true);
+        return;
+      }
+    } catch {
+      // ignore storage errors
+    }
 
     setSubmitting(true);
     const orderCode = generateOrderCode(settings.business_name);
@@ -104,6 +140,11 @@ export function CartDrawer({
           currency_code: settings.currency_code || 'COP',
         });
       }
+      try {
+        sessionStorage.setItem(LAST_ORDER_KEY, String(Date.now()));
+      } catch {
+        // ignore storage errors
+      }
     } catch {
       onToast('No se pudo guardar la copia del pedido, pero puedes enviarlo por WhatsApp.', true);
     } finally {
@@ -120,14 +161,14 @@ export function CartDrawer({
       className="drawer-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Carrito de compras"
+      aria-labelledby="cart-drawer-title"
       onClick={onClose}
     >
       <div className="drawer-panel" onClick={(e) => e.stopPropagation()}>
         <div className="drawer-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-            <ShoppingBag size={20} />
-            <h2>Tu carrito</h2>
+            <ShoppingBag size={20} aria-hidden="true" />
+            <h2 id="cart-drawer-title">Tu carrito</h2>
           </div>
           <button
             type="button"
@@ -143,7 +184,7 @@ export function CartDrawer({
           {completed ? (
             <div className="order-success-box">
               <div style={{ display: 'flex', justifyContent: 'center', color: 'var(--color-whatsapp)' }}>
-                <CheckCircle2 size={44} />
+                <CheckCircle2 size={44} aria-hidden="true" />
               </div>
               <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.45rem' }}>
                 ¡Pedido listo para enviar!
@@ -151,7 +192,8 @@ export function CartDrawer({
               <p style={{ fontSize: '0.9rem', color: 'var(--color-text-muted)' }}>
                 Referencia: <strong>{completed.code}</strong>
                 <br />
-                Abrimos WhatsApp con el resumen completo de tus productos y tus datos.
+                Abrimos WhatsApp con el resumen completo de tus productos y tus datos. No se ha
+                realizado ningún cobro en línea.
               </p>
               <a
                 href={completed.whatsappUrl}
@@ -175,7 +217,7 @@ export function CartDrawer({
             </div>
           ) : items.length === 0 ? (
             <div className="empty-state" style={{ marginTop: '1rem' }}>
-              <ShoppingBag size={32} style={{ margin: '0 auto 0.75rem', opacity: 0.5 }} />
+              <ShoppingBag size={32} style={{ margin: '0 auto 0.75rem', opacity: 0.5 }} aria-hidden="true" />
               <p style={{ fontWeight: 600, color: 'var(--color-text)', marginBottom: '0.35rem' }}>
                 Tu carrito está vacío
               </p>
@@ -189,9 +231,12 @@ export function CartDrawer({
                 <div key={item.key} className="cart-item">
                   <div className="cart-item-img">
                     {item.imageUrl ? (
-                      <img src={resolveAssetUrl(item.imageUrl)} alt={item.name} />
+                      <img
+                        src={resolveAssetUrl(item.imageUrl)}
+                        alt={`Foto de ${item.name}`}
+                      />
                     ) : (
-                      <ShoppingBag size={20} style={{ opacity: 0.35 }} />
+                      <ShoppingBag size={20} style={{ opacity: 0.35 }} aria-hidden="true" />
                     )}
                   </div>
                   <div className="cart-item-info">
@@ -211,7 +256,7 @@ export function CartDrawer({
                           color: 'var(--color-text-muted)',
                           padding: '0.2rem',
                         }}
-                        aria-label={`Eliminar ${item.name}`}
+                        aria-label={`Eliminar ${item.name} del carrito`}
                       >
                         <Trash2 size={15} />
                       </button>
@@ -222,15 +267,15 @@ export function CartDrawer({
                         <button
                           type="button"
                           onClick={() => onUpdateQty(item.key, -1)}
-                          aria-label="Restar unidad"
+                          aria-label={`Restar una unidad de ${item.name}`}
                         >
                           <Minus size={13} />
                         </button>
-                        <span>{item.quantity}</span>
+                        <span aria-live="polite">{item.quantity}</span>
                         <button
                           type="button"
                           onClick={() => onUpdateQty(item.key, 1)}
-                          aria-label="Sumar unidad"
+                          aria-label={`Sumar una unidad de ${item.name}`}
                         >
                           <Plus size={13} />
                         </button>
@@ -244,7 +289,24 @@ export function CartDrawer({
               ))}
 
               <form id="checkout-form" className="checkout-form" onSubmit={handleSubmit} noValidate>
-                <h3>Datos obligatorios para enviar tu pedido</h3>
+                <h3>Datos para confirmar tu pedido</h3>
+                <p className="form-privacy-hint">
+                  Solo pedimos los datos necesarios para contactarte por WhatsApp y coordinar la
+                  entrega. No solicitamos datos bancarios aquí.
+                </p>
+
+                {/* Honeypot anti-spam field */}
+                <div className="hp-field" aria-hidden="true">
+                  <label htmlFor="checkout-website">Deja este campo vacío</label>
+                  <input
+                    id="checkout-website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                  />
+                </div>
 
                 <div className="field">
                   <label htmlFor="checkout-name">Nombre completo *</label>
@@ -252,11 +314,22 @@ export function CartDrawer({
                     id="checkout-name"
                     type="text"
                     required
+                    maxLength={120}
+                    autoComplete="name"
                     placeholder="Ej. María Gómez"
                     value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
+                    aria-invalid={Boolean(errors.name)}
+                    aria-describedby={errors.name ? 'checkout-name-err' : undefined}
+                    onChange={(e) => {
+                      setCustomerName(e.target.value);
+                      if (errors.name) setErrors((p) => ({ ...p, name: '' }));
+                    }}
                   />
-                  {errors.name && <span className="field-error">{errors.name}</span>}
+                  {errors.name && (
+                    <span id="checkout-name-err" className="field-error" role="alert">
+                      {errors.name}
+                    </span>
+                  )}
                 </div>
 
                 <div className="field">
@@ -265,11 +338,22 @@ export function CartDrawer({
                     id="checkout-phone"
                     type="tel"
                     required
+                    maxLength={40}
+                    autoComplete="tel"
                     placeholder="Ej. 300 123 4567"
                     value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    aria-invalid={Boolean(errors.phone)}
+                    aria-describedby={errors.phone ? 'checkout-phone-err' : undefined}
+                    onChange={(e) => {
+                      setCustomerPhone(e.target.value);
+                      if (errors.phone) setErrors((p) => ({ ...p, phone: '' }));
+                    }}
                   />
-                  {errors.phone && <span className="field-error">{errors.phone}</span>}
+                  {errors.phone && (
+                    <span id="checkout-phone-err" className="field-error" role="alert">
+                      {errors.phone}
+                    </span>
+                  )}
                 </div>
 
                 <div className="field">
@@ -278,11 +362,22 @@ export function CartDrawer({
                     id="checkout-address"
                     type="text"
                     required
+                    maxLength={300}
+                    autoComplete="street-address"
                     placeholder="Ej. Calle 45 #12-34, Barrio Centro, Ciudad"
                     value={customerAddress}
-                    onChange={(e) => setCustomerAddress(e.target.value)}
+                    aria-invalid={Boolean(errors.address)}
+                    aria-describedby={errors.address ? 'checkout-address-err' : undefined}
+                    onChange={(e) => {
+                      setCustomerAddress(e.target.value);
+                      if (errors.address) setErrors((p) => ({ ...p, address: '' }));
+                    }}
                   />
-                  {errors.address && <span className="field-error">{errors.address}</span>}
+                  {errors.address && (
+                    <span id="checkout-address-err" className="field-error" role="alert">
+                      {errors.address}
+                    </span>
+                  )}
                 </div>
 
                 <div className="field">
@@ -290,10 +385,51 @@ export function CartDrawer({
                   <textarea
                     id="checkout-note"
                     rows={2}
+                    maxLength={500}
                     placeholder="Ej. Apto 302, prefiero pago contraentrega o Nequi"
                     value={customerNote}
                     onChange={(e) => setCustomerNote(e.target.value)}
                   />
+                </div>
+
+                <div className="consent-block">
+                  <label className="consent-row" htmlFor="checkout-policies">
+                    <input
+                      id="checkout-policies"
+                      type="checkbox"
+                      checked={acceptedPolicies}
+                      aria-invalid={Boolean(errors.policies)}
+                      aria-describedby={errors.policies ? 'checkout-policies-err' : undefined}
+                      onChange={(e) => {
+                        setAcceptedPolicies(e.target.checked);
+                        if (errors.policies) setErrors((p) => ({ ...p, policies: '' }));
+                      }}
+                    />
+                    <span>
+                      Autorizo el tratamiento de mis datos según la{' '}
+                      <button
+                        type="button"
+                        className="inline-link-btn"
+                        onClick={() => onOpenLegal('privacy')}
+                      >
+                        Política de privacidad
+                      </button>{' '}
+                      y acepto los{' '}
+                      <button
+                        type="button"
+                        className="inline-link-btn"
+                        onClick={() => onOpenLegal('terms')}
+                      >
+                        Términos y condiciones
+                      </button>
+                      .
+                    </span>
+                  </label>
+                  {errors.policies && (
+                    <span id="checkout-policies-err" className="field-error" role="alert">
+                      {errors.policies}
+                    </span>
+                  )}
                 </div>
               </form>
             </>
@@ -316,14 +452,8 @@ export function CartDrawer({
               <MessageCircle size={18} />
               {submitting ? 'Preparando pedido…' : 'Finalizar pedido por WhatsApp'}
             </button>
-            <p
-              style={{
-                fontSize: '0.75rem',
-                color: 'var(--color-text-muted)',
-                textAlign: 'center',
-              }}
-            >
-              Se enviará el detalle completo a {settings.phone_display}
+            <p className="drawer-footer-note">
+              Se envía a {settings.phone_display}. El pago y la entrega se confirman contigo.
             </p>
           </div>
         )}

@@ -304,6 +304,15 @@ export async function updateProductImageOrder(
   );
 }
 
+export async function updateProductImageAlt(imageId: string, alt: string): Promise<void> {
+  if (!supabase) throw new Error('Supabase no está configurado.');
+  const { error } = await supabase
+    .from('product_images')
+    .update({ alt: alt.trim() })
+    .eq('id', imageId);
+  if (error) throw error;
+}
+
 export async function deleteProductImage(image: ProductImage): Promise<void> {
   if (!supabase) throw new Error('Supabase no está configurado.');
   const { error } = await supabase.from('product_images').delete().eq('id', image.id);

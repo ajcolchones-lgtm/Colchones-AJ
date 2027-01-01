@@ -15,6 +15,7 @@ import {
   getDiscountPercent,
   resolveAssetUrl,
 } from '../lib/format';
+import type { LegalTabId } from '../lib/legal';
 import type { Product, ProductVariant, SiteSettings } from '../types';
 import { Lightbox } from './Lightbox';
 
@@ -24,6 +25,7 @@ interface ProductModalProps {
   settings: SiteSettings;
   onClose: () => void;
   onAddToCart: (product: Product, variant: ProductVariant | null, quantity: number) => void;
+  onOpenLegal?: (tab: LegalTabId) => void;
 }
 
 export function ProductModal({
@@ -32,6 +34,7 @@ export function ProductModal({
   settings,
   onClose,
   onAddToCart,
+  onOpenLegal,
 }: ProductModalProps) {
   const images = product.product_images ?? [];
   const variants = product.product_variants ?? [];
@@ -245,6 +248,20 @@ export function ProductModal({
                   <MessageCircle size={17} />
                   Consultar por WhatsApp
                 </a>
+
+                {onOpenLegal && (
+                  <button
+                    type="button"
+                    className="inline-link-btn"
+                    style={{ alignSelf: 'center', fontSize: '0.8rem', marginTop: '0.15rem' }}
+                    onClick={() => {
+                      onClose();
+                      onOpenLegal('refunds');
+                    }}
+                  >
+                    Ver garantía, cambios y devoluciones
+                  </button>
+                )}
               </div>
             </div>
           </div>
