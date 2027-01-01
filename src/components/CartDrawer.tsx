@@ -1,5 +1,6 @@
 import { CheckCircle2, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
+import { useOverlayHistory } from '../hooks/useOverlayHistory';
 import { createOrderRecord } from '../lib/api';
 import {
   buildWhatsappOrderMessage,
@@ -50,14 +51,15 @@ export function CartDrawer({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [completed, setCompleted] = useState<CompletedOrder | null>(null);
+  const { requestClose } = useOverlayHistory('cart', onClose);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') requestClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [requestClose]);
 
   const total = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   const fmt = (n: number) =>
@@ -162,7 +164,7 @@ export function CartDrawer({
       role="dialog"
       aria-modal="true"
       aria-labelledby="cart-drawer-title"
-      onClick={onClose}
+      onClick={requestClose}
     >
       <div className="drawer-panel" onClick={(e) => e.stopPropagation()}>
         <div className="drawer-header">
@@ -173,7 +175,7 @@ export function CartDrawer({
           <button
             type="button"
             className="icon-btn"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Cerrar carrito"
           >
             <X size={18} />
@@ -209,7 +211,7 @@ export function CartDrawer({
                 className="btn btn-secondary"
                 onClick={() => {
                   setCompleted(null);
-                  onClose();
+                  requestClose();
                 }}
               >
                 Seguir comprando

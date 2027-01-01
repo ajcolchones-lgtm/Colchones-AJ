@@ -1,5 +1,6 @@
 import { Tag, X } from 'lucide-react';
 import { useEffect } from 'react';
+import { useOverlayHistory } from '../hooks/useOverlayHistory';
 import { resolveAssetUrl } from '../lib/format';
 import type { Promotion } from '../types';
 
@@ -9,13 +10,15 @@ interface PromoPopupProps {
 }
 
 export function PromoPopup({ promotion, onClose }: PromoPopupProps) {
+  const { requestClose, closeWithoutBack } = useOverlayHistory('promo', onClose);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') requestClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [requestClose]);
 
   return (
     <div
@@ -23,13 +26,13 @@ export function PromoPopup({ promotion, onClose }: PromoPopupProps) {
       role="dialog"
       aria-modal="true"
       aria-label={promotion.title}
-      onClick={onClose}
+      onClick={requestClose}
     >
       <div className="modal-dialog promo-popup-card" onClick={(e) => e.stopPropagation()}>
         <button
           type="button"
           className="icon-btn modal-close"
-          onClick={onClose}
+          onClick={requestClose}
           aria-label="Cerrar promoción"
         >
           <X size={18} />
@@ -62,11 +65,11 @@ export function PromoPopup({ promotion, onClose }: PromoPopupProps) {
             <a
               href={promotion.cta_link || '#catalogo'}
               className="btn btn-primary"
-              onClick={onClose}
+              onClick={closeWithoutBack}
             >
               {promotion.cta_label || 'Ver oferta'}
             </a>
-            <button type="button" className="btn btn-ghost" onClick={onClose}>
+            <button type="button" className="btn btn-ghost" onClick={requestClose}>
               Cerrar
             </button>
           </div>

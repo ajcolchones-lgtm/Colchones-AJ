@@ -106,7 +106,7 @@ export function App() {
       const basePath = window.location.pathname.endsWith('/admin')
         ? import.meta.env.BASE_URL || '/'
         : window.location.pathname;
-      window.history.pushState({}, '', basePath);
+      window.history.replaceState({}, '', basePath);
     }
     setIsAdminRoute(admin);
     window.scrollTo({ top: 0, behavior: 'smooth' });

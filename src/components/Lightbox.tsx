@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useOverlayHistory } from '../hooks/useOverlayHistory';
 import { resolveAssetUrl } from '../lib/format';
 import type { ProductImage } from '../types';
 
@@ -13,12 +14,13 @@ interface LightboxProps {
 export function Lightbox({ images, initialIndex, productName, onClose }: LightboxProps) {
   const [index, setIndex] = useState(initialIndex);
   const [zoomed, setZoomed] = useState(false);
+  const { requestClose } = useOverlayHistory('lightbox', onClose);
 
   const current = images[index];
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') requestClose();
       if (e.key === 'ArrowRight' && images.length > 1) {
         setZoomed(false);
         setIndex((i) => (i + 1) % images.length);
@@ -30,7 +32,7 @@ export function Lightbox({ images, initialIndex, productName, onClose }: Lightbo
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [images.length, onClose]);
+  }, [images.length, requestClose]);
 
   if (!current) return null;
 
@@ -40,7 +42,7 @@ export function Lightbox({ images, initialIndex, productName, onClose }: Lightbo
       role="dialog"
       aria-modal="true"
       aria-label={`Galería de ${productName}`}
-      onClick={onClose}
+      onClick={requestClose}
     >
       <div className="lightbox-bar" onClick={(e) => e.stopPropagation()}>
         <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>
@@ -59,7 +61,7 @@ export function Lightbox({ images, initialIndex, productName, onClose }: Lightbo
           <button
             type="button"
             className="lightbox-btn"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Cerrar visor"
           >
             <X size={16} />

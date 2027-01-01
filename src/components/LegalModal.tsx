@@ -1,5 +1,6 @@
 import { Cookie, FileText, RotateCcw, Scale, ShieldCheck, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useOverlayHistory } from '../hooks/useOverlayHistory';
 import { getDefaultLegalTexts, type LegalTabId } from '../lib/legal';
 import type { SiteSettings } from '../types';
 
@@ -25,6 +26,7 @@ export function LegalModal({
   onOpenCookiePrefs,
 }: LegalModalProps) {
   const [tab, setTab] = useState<LegalTabId>(initialTab);
+  const { requestClose, closeWithoutBack } = useOverlayHistory('legal', onClose);
 
   useEffect(() => {
     setTab(initialTab);
@@ -32,11 +34,11 @@ export function LegalModal({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') requestClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [requestClose]);
 
   const defaults = getDefaultLegalTexts(settings);
   const privacy = settings.privacy_policy?.trim() || defaults.privacy_policy;
@@ -53,13 +55,13 @@ export function LegalModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="legal-modal-title"
-      onClick={onClose}
+      onClick={requestClose}
     >
       <div className="modal-dialog legal-modal" onClick={(e) => e.stopPropagation()}>
         <button
           type="button"
           className="icon-btn modal-close"
-          onClick={onClose}
+          onClick={requestClose}
           aria-label="Cerrar información legal"
         >
           <X size={18} />
@@ -129,7 +131,7 @@ export function LegalModal({
                     type="button"
                     className="btn btn-secondary btn-sm"
                     onClick={() => {
-                      onClose();
+                      closeWithoutBack();
                       onOpenCookiePrefs();
                     }}
                   >
@@ -156,7 +158,7 @@ export function LegalModal({
         </div>
 
         <div className="legal-modal-footer">
-          <button type="button" className="btn btn-primary btn-sm" onClick={onClose}>
+          <button type="button" className="btn btn-primary btn-sm" onClick={requestClose}>
             Entendido, cerrar
           </button>
         </div>

@@ -9,6 +9,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useOverlayHistory } from '../hooks/useOverlayHistory';
 import {
   buildWhatsappUrl,
   formatCurrency,
@@ -45,14 +46,15 @@ export function ProductModal({
     const firstAvailable = variants.find((v) => v.in_stock);
     return firstAvailable?.id ?? variants[0]?.id ?? null;
   });
+  const { requestClose, closeWithoutBack } = useOverlayHistory('product', onClose);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !lightboxOpen) onClose();
+      if (e.key === 'Escape' && !lightboxOpen) requestClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [lightboxOpen, onClose]);
+  }, [lightboxOpen, requestClose]);
 
   const activeVariant = variants.find((v) => v.id === selectedVariantId) ?? null;
   const activePrice = activeVariant ? activeVariant.price : product.price;
@@ -75,13 +77,13 @@ export function ProductModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="product-modal-title"
-        onClick={onClose}
+        onClick={requestClose}
       >
         <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
             className="icon-btn modal-close"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Cerrar detalle del producto"
           >
             <X size={18} />
@@ -230,7 +232,7 @@ export function ProductModal({
                   disabled={!isAvailable}
                   onClick={() => {
                     onAddToCart(product, activeVariant, quantity);
-                    onClose();
+                    requestClose();
                   }}
                 >
                   <ShoppingBag size={18} />
@@ -255,7 +257,7 @@ export function ProductModal({
                     className="inline-link-btn"
                     style={{ alignSelf: 'center', fontSize: '0.8rem', marginTop: '0.15rem' }}
                     onClick={() => {
-                      onClose();
+                      closeWithoutBack();
                       onOpenLegal('refunds');
                     }}
                   >
